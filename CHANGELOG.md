@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-10-29)
 
-Needs the Node SDK with `modelKey` and the `openrouter` provider, and an API that takes them.
+Built on the Node SDK 3.3 (`@boxline/sdk` `^3.3.0`), which has `modelKey` and the `openrouter` provider, and an API that takes them. Additions only; nothing breaks.
 
 ### Added
 
