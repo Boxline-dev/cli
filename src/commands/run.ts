@@ -7,9 +7,9 @@ import { createInterface, type Interface } from "node:readline";
 import type { AgentRun, AgentRunEvent, AgentRunParams, AgentRunStarted, Boxline, CaptchaMode, ResumeRunParams, SessionSpec } from "@boxline/sdk";
 import { arg, bool, list, num, str } from "../args.js";
 import type { Ctx } from "../context.js";
-import { UsageError } from "../output.js";
+import { CliError, UsageError } from "../output.js";
 import { isStep, RunRenderer } from "../render.js";
-import { parseSecrets, parseVars } from "../values.js";
+import { MODEL_KEY_ENV, modelKeyFrom, modelOptions, parseSecrets, parseVars } from "../values.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -65,7 +65,7 @@ export function runParams(ctx: Pick<Ctx, "parsed" | "env">): AgentRunParams {
   const variables = variablesOf(ctx, "run");
   const credentials = credentialNames(p, "run");
   const sessionId = str(p, "session");
-  const model = str(p, "model");
+  const models = modelOptions(str(p, "provider"), str(p, "model"), ctx.env, "run");
   const captcha = str(p, "captcha") as CaptchaMode | undefined;
   const maxSteps = stepsOption(p, "run");
   const maxCostUsd = costOption(p, "run");
@@ -85,7 +85,7 @@ export function runParams(ctx: Pick<Ctx, "parsed" | "env">): AgentRunParams {
     task,
     ...(sessionId ? { sessionId } : {}),
     ...(Object.keys(session).length ? { session } : {}),
-    ...(model ? { model } : {}),
+    ...models,
     ...(bool(p, "keep") ? { keepSession: true } : {}),
     ...(maxSteps !== undefined ? { maxSteps } : {}),
     ...(maxCostUsd !== undefined ? { maxCostUsd } : {}),
@@ -104,6 +104,8 @@ export function resumeParams(ctx: Pick<Ctx, "parsed" | "env">): { runId: string;
   const note = str(p, "note")?.trim();
   // Values only: each variable keeps the sites and shell rule it had in the run being resumed.
   const variables = Object.fromEntries(Object.entries(variablesOf(ctx, "resume")).map(([name, v]) => [name, typeof v === "string" ? v : { value: v.value }]));
+  // The key again for a run that brought its own (never stored); resumeRun leaves it out for the other runs.
+  const modelKey = modelKeyFrom(ctx.env);
   return {
     runId,
     params: {
@@ -111,6 +113,7 @@ export function resumeParams(ctx: Pick<Ctx, "parsed" | "env">): { runId: string;
       ...(maxSteps !== undefined ? { maxSteps } : {}),
       ...(maxCostUsd !== undefined ? { maxCostUsd } : {}),
       ...(Object.keys(variables).length ? { variables } : {}),
+      ...(modelKey ? { modelKey } : {}),
     },
   };
 }
@@ -304,7 +307,27 @@ export async function run(ctx: Ctx): Promise<number> {
 export async function resumeRun(ctx: Ctx): Promise<number> {
   const { runId, params } = resumeParams(ctx);
   const bx = ctx.client();
-  const run = await bx.agent.resume(runId, params);
+  // A run keeps the key it started with, and the API refuses modelKey on the others: only a run that brought its own key
+  // (keySource "run") and stopped early takes BOXLINE_MODEL_KEY (a paused one still holds its key).
+  if (params.modelKey) {
+    const before = await bx.agent.get(runId);
+    if (before.keySource !== "run" || before.status === "paused") {
+      delete params.modelKey;
+      if (before.keySource !== "run") {
+        const on = before.keySource === "project" ? "the project's own model key" : "Boxline's model key";
+        ctx.info(ctx.err.dim(`Note: ${MODEL_KEY_ENV} is not sent: this run started on ${on} and keeps it.\n`));
+      }
+    }
+  }
+  let run: AgentRun;
+  try {
+    run = await bx.agent.resume(runId, params);
+  } catch (err) {
+    if ((err as { code?: unknown }).code === "model_key_required") {
+      throw new CliError(`this run brought its own model key, which is never stored: set ${MODEL_KEY_ENV} to that key and run "boxline resume ${runId}" again`, "model_key_required");
+    }
+    throw err;
+  }
   return watch(ctx, bx, { id: run.id, status: "running", sessionId: run.sessionId, provider: run.provider, model: run.model, keySource: run.keySource, mode: run.mode }, { task: run.task, ownSession: false, resumed: { steps: run.steps.length } });
 }
 

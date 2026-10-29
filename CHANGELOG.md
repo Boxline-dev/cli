@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Needs the Node SDK with `modelKey` and the `openrouter` provider, and an API that takes them.
+
+### Added
+
+- **`--provider anthropic|openai|xai|google|openrouter`** on `boxline run` and `boxline extract`. With `openrouter`, `--model`
+  is any OpenRouter model id, e.g. `--provider openrouter --model anthropic/claude-sonnet-4.5` (your own key only).
+- **Your own model key for one run: the environment variable `BOXLINE_MODEL_KEY`** (never an option: shell history would keep
+  it), sent as `modelKey` by `boxline run`, `boxline resume` and `boxline extract`. Name its provider with `--provider` (or a
+  `--model` of that provider). Boxline never stores it and charges no model cost for it; the CLI never prints it. A run started
+  with it needs it set again to resume (the CLI says so); a run that started on the project's or Boxline's key keeps it, and
+  `boxline resume` leaves `BOXLINE_MODEL_KEY` out for it.
+
 ## 2.0.0 (2026-10-07)
 
 Built on the Node SDK 3.0 (`@boxline/sdk` `^3.0.0`) and an API from 7 October 2026 or later.

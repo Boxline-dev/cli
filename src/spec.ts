@@ -3,6 +3,7 @@ import type { CommandSpec } from "./args.js";
 
 const CAPTCHA = ["ask", "solve", "ignore"] as const;
 const FORMATS = ["markdown", "html", "text"] as const;
+const PROVIDERS = ["anthropic", "openai", "xai", "google", "openrouter"] as const;
 const PROXY_HELP = "A proxy: residential[:CC], datacenter[:CC], http://user:pass@host:port, or JSON";
 
 export const SPECS: CommandSpec[] = [
@@ -52,7 +53,8 @@ export const SPECS: CommandSpec[] = [
       shell: { type: "boolean", description: "Give the agent a bash shell next to the browser" },
       "no-browser": { type: "boolean", description: "Shell only, no browser (needs --shell): the agent works with the shell and the files" },
       session: { type: "string", value: "id", description: "Work in this session instead of a new one" },
-      model: { type: "string", value: "id", description: "The model, e.g. claude-sonnet-5-5 or gpt-6-sol (default: the server's)" },
+      model: { type: "string", value: "id", description: "The model, e.g. claude-sonnet-5-5 or gpt-6-sol (default: the server's); with --provider openrouter, any OpenRouter model id" },
+      provider: { type: "string", choices: PROVIDERS, description: "The model's provider (default: the one that has --model); openrouter needs --model and your own key" },
       var: { type: "string", multiple: true, value: "name=value", description: "A value the task uses as %name%" },
       secret: {
         type: "string",
@@ -84,6 +86,10 @@ export const SPECS: CommandSpec[] = [
       "  --secret SITE_PASSWORD@https://example.com",
       "Saved credentials (boxline credentials set): pass --credential NAME; a password is typed as %NAME.username% and",
       "%NAME.password% (and %NAME.otp% with a 2FA key), only on the sites it was saved for.",
+      "",
+      "Your own model key for this run only: set BOXLINE_MODEL_KEY (an environment variable, never an option) and name its",
+      "provider with --provider (or a --model of that provider). Boxline never stores it and charges no model cost for it;",
+      "boxline resume needs it set again. Without it, the run uses the project's keys.",
     ],
     examples: [
       'boxline run "Find the price of the cheapest plan on https://example.com/pricing"',
@@ -92,6 +98,7 @@ export const SPECS: CommandSpec[] = [
       'boxline run "Sign in to https://shop.example.com with %SHOP.username% and %SHOP.password%, then list my orders" --credential SHOP',
       'boxline run "Convert every video in the workspace to MP4" --shell --steps none --max-cost 2 --timeout 3600',
       'boxline run "Write a script that sorts out the CSV files in the workspace and run it" --shell --no-browser',
+      'BOXLINE_MODEL_KEY=… boxline run "Summarize the top story on https://news.ycombinator.com" --provider openrouter --model anthropic/claude-sonnet-4.5',
     ],
   },
   {
@@ -110,7 +117,9 @@ export const SPECS: CommandSpec[] = [
       "The same run goes on (one job, one run id; its steps and usage add up). It works on a run that stopped at its step limit, its",
       "cost limit, after tool errors in a row or a server restart (within 10 minutes), and on a paused run (after a CAPTCHA, or",
       "when you took over in the live view). Shown like boxline run.",
-      "A run that had --var or --secret values needs them again (they keep the sites they had).",
+      "A run that had --var or --secret values needs them again (they keep the sites they had). A run started with",
+      "BOXLINE_MODEL_KEY needs it set again (the key is never stored); a run keeps the key it started with, so other runs",
+      "go on without it.",
     ],
     examples: ["boxline resume run_Xy12Ab34Cd56Ef78", 'boxline resume run_Xy12Ab34Cd56Ef78 --steps 50 --note "The download is done; do the upload"', 'boxline resume run_Xy12Ab34Cd56Ef78 --note "I solved the CAPTCHA"'],
   },
@@ -296,10 +305,15 @@ export const SPECS: CommandSpec[] = [
     options: {
       prompt: { type: "string", value: "text", description: "What to extract" },
       schema: { type: "string", value: "file.json", description: "A JSON Schema file the result must follow" },
-      model: { type: "string", value: "id", description: "The model (default: a fast, low-cost one)" },
+      model: { type: "string", value: "id", description: "The model (default: a fast, low-cost one); with --provider openrouter, any OpenRouter model id" },
+      provider: { type: "string", choices: PROVIDERS, description: "The model's provider (default: the one that has --model); openrouter needs --model and your own key" },
       proxy: { type: "string", value: "proxy", description: PROXY_HELP },
     },
-    notes: ["Give --prompt, --schema or both. The data is printed as JSON on stdout."],
+    notes: [
+      "Give --prompt, --schema or both. The data is printed as JSON on stdout.",
+      "Your own model key for this call only: set BOXLINE_MODEL_KEY and name its provider with --provider (or a --model of",
+      "that provider). Boxline never stores it and charges no model cost for it.",
+    ],
     examples: ['boxline extract https://example.com/pricing --prompt "the plan names and prices"', "boxline extract https://example.com --schema product.json"],
   },
   {

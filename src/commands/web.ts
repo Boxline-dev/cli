@@ -8,7 +8,7 @@ import type { CrawlJob, CrawlPage } from "@boxline/sdk";
 import { arg, num, str } from "../args.js";
 import type { Ctx } from "../context.js";
 import { CliError, formatBytes, formatDuration, formatUsd, oneLine, table, UsageError } from "../output.js";
-import { hostFileName, normalizeUrl, pageFileName, parseProxy } from "../values.js";
+import { hostFileName, modelOptions, normalizeUrl, pageFileName, parseProxy } from "../values.js";
 
 type Format = "markdown" | "html" | "text";
 const EXT: Record<Format, string> = { markdown: "md", html: "html", text: "txt" };
@@ -120,8 +120,8 @@ export async function extractCommand(ctx: Ctx): Promise<number> {
       throw new CliError(`${schemaFile} is not valid JSON`);
     }
   }
-  const model = str(ctx.parsed, "model");
-  const r = await ctx.client().extract({ url, prompt, schema, model, ...proxyOpt(ctx) }, { timeoutMs: 300_000 });
+  const models = modelOptions(str(ctx.parsed, "provider"), str(ctx.parsed, "model"), ctx.env, "extract");
+  const r = await ctx.client().extract({ url, prompt, schema, ...models, ...proxyOpt(ctx) }, { timeoutMs: 300_000 });
   if (ctx.json) {
     ctx.printJson(r);
     return 0;

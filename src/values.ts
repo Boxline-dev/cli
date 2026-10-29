@@ -1,5 +1,5 @@
 /** Turns option values into API parameters. Pure, so the unit tests can check every form. */
-import type { AgentVariable, ProxyOption, SessionStatus } from "@boxline/sdk";
+import type { AgentProvider, AgentVariable, ProxyOption, SessionStatus } from "@boxline/sdk";
 import { UsageError } from "./output.js";
 
 /** The API's variable names (docs/CONTRACT.md "Agent variables"). */
@@ -80,6 +80,33 @@ export function parseSecrets(specs: string[], env: Record<string, string | undef
     out[name] = origins.length ? { value, origins } : { value };
   }
   return out;
+}
+
+/** The environment variable a model key for one run or extract comes from (never an option: shell history would keep it). */
+export const MODEL_KEY_ENV = "BOXLINE_MODEL_KEY";
+
+/** The key in BOXLINE_MODEL_KEY (trimmed), or undefined. It is sent as `modelKey` and never printed. */
+export function modelKeyFrom(env: Record<string, string | undefined>): string | undefined {
+  return env[MODEL_KEY_ENV]?.trim() || undefined;
+}
+
+/**
+ * --provider, --model and BOXLINE_MODEL_KEY as the API takes them. A key needs its provider: --provider, or a --model the
+ * API's catalog lists (an OpenRouter model, "vendor/model", is always named with --provider openrouter).
+ */
+export function modelOptions(
+  provider: string | undefined,
+  model: string | undefined,
+  env: Record<string, string | undefined>,
+  command: string,
+): { provider?: AgentProvider; model?: string; modelKey?: string } {
+  const modelKey = modelKeyFrom(env);
+  if (modelKey && !provider && !model) throw new UsageError(`${MODEL_KEY_ENV} is set: name its provider with --provider (or give a --model of that provider)`, command);
+  return {
+    ...(provider ? { provider: provider as AgentProvider } : {}),
+    ...(model ? { model } : {}),
+    ...(modelKey ? { modelKey } : {}),
+  };
 }
 
 /** --env NAME=value (repeatable) for exec. */

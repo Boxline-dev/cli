@@ -69,6 +69,7 @@ The page is the placeholder site for documentation examples.
 | `--no-browser` | With `--shell`: a shell-only run, no browser (the agent works with the shell and the files) |
 | `--session <id>` | Work in a session you started (it keeps its own settings) |
 | `--model <id>` | Pick the model, e.g. `claude-sonnet-5-5` or `gpt-6-sol` |
+| `--provider <name>` | The model's provider: `anthropic`, `openai`, `xai`, `google` or `openrouter` (any OpenRouter model id as `--model`, your own key only) |
 | `--var name=value` | A value the task uses as `%name%` |
 | `--secret NAME` | A secret the task uses as `%NAME%`, read from the environment variable `NAME` |
 | `--secret NAME@https://example.com` | The same, typed only into fields on that site (recommended for passwords) |
@@ -90,6 +91,15 @@ boxline run "Sign in to https://example.com as %email% with %SITE_PASSWORD% and 
 
 The model only ever sees `%SITE_PASSWORD%`; the platform fills in the value right before typing, and hides it in
 everything it shows and keeps. For a value you keep, save a [credential](#credentials) and pass `--credential NAME`.
+
+To pay for one run's model calls with your own key, set `BOXLINE_MODEL_KEY` (an environment variable, never an option)
+and name its provider. Boxline never stores the key and charges no model cost for the run; `boxline resume` needs it
+set again. `boxline extract` takes it the same way.
+
+```bash
+export BOXLINE_MODEL_KEY=…        # your OpenRouter, Anthropic, OpenAI, xAI or Google key
+boxline run "Summarize the top story on https://news.ycombinator.com" --provider openrouter --model anthropic/claude-sonnet-4.5
+```
 
 When the agent asks for help (to sign in, say) the run pauses: open the browser with the command it shows
 (`boxline sessions live <id>`), do what is needed, then press Enter in the terminal to resume the run (type a
