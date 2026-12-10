@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 (unreleased)
+
+Needs the Node SDK 3.4 (`@boxline/sdk` `^3.4.0`). Additions only.
+
+### Added
+
+- `boxline crawl`: `--url` (repeat for more start pages), `--captcha solve` and `--screenshot`.
+
 ## 2.1.0 (2026-10-29)
 
 Built on the Node SDK 3.3 (`@boxline/sdk` `^3.3.0`), which has `modelKey` and the `openrouter` provider, and an API that takes them. Additions only; nothing breaks.

@@ -324,9 +324,12 @@ export const SPECS: CommandSpec[] = [
       limit: { type: "string", integer: { min: 1, max: 200 }, value: "n", description: "At most this many pages (default 20)" },
       output: { type: "string", short: "o", value: "dir", description: "Save each page as a file in this folder" },
       format: { type: "string", choices: FORMATS, description: "Page format (default markdown)" },
+      url: { type: "string", multiple: true, value: "url", description: "More start pages for the same crawl (they share --limit)" },
+      captcha: { type: "string", choices: ["solve"], description: "Try to solve a CAPTCHA on each page (uses the plan's solves)" },
+      screenshot: { type: "boolean", description: "Take a PNG of each page (its screenshotUrl is in the --json output; needs your API key to open)" },
     },
     notes: ["robots.txt is respected. Ctrl+C stops the crawl."],
-    examples: ["boxline crawl https://example.com/docs --limit 50 -o docs"],
+    examples: ["boxline crawl https://example.com/docs --limit 50 -o docs", "boxline crawl https://example.com --url https://example.org --json"],
   },
 
   // ---------------------------------------------------------------- sessions

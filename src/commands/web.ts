@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { CrawlJob, CrawlPage } from "@boxline/sdk";
-import { arg, num, str } from "../args.js";
+import { arg, bool, list, num, str } from "../args.js";
 import type { Ctx } from "../context.js";
 import { CliError, formatBytes, formatDuration, formatUsd, oneLine, table, UsageError } from "../output.js";
 import { hostFileName, modelOptions, normalizeUrl, pageFileName, parseProxy } from "../values.js";
@@ -136,8 +136,17 @@ export async function crawlCommand(ctx: Ctx): Promise<number> {
   const limit = num(ctx.parsed, "limit") ?? 20;
   const format = (str(ctx.parsed, "format") ?? "markdown") as Format;
   const dir = str(ctx.parsed, "output");
+  const more = list(ctx.parsed, "url").map((u) => normalizeUrl(u, "crawl"));
+  const screenshot = bool(ctx.parsed, "screenshot");
   const bx = ctx.client();
-  let job: CrawlJob = await bx.crawl.start({ url, maxPages: limit, format });
+  let job: CrawlJob = await bx.crawl.start({
+    url,
+    ...(more.length ? { urls: more } : {}),
+    maxPages: limit,
+    format,
+    ...(str(ctx.parsed, "captcha") === "solve" ? { captcha: "solve" as const } : {}),
+    ...(screenshot ? { screenshot: true } : {}),
+  });
   const id = job.id;
   let stopped = false;
   ctx.onInterrupt(async () => {
@@ -170,6 +179,8 @@ export async function crawlCommand(ctx: Ctx): Promise<number> {
   } else {
     const rows = pages.map((p) => [String(p.index), p.error ? ctx.out.red("failed") : String(p.status ?? "–"), oneLine(p.title ?? p.error ?? "", 50), p.finalUrl ?? p.url]);
     if (!dir) ctx.print(table(["#", "STATUS", "TITLE", "URL"], rows, ctx.out));
+    const shots = screenshot ? pages.filter((p) => p.screenshotUrl).length : 0;
+    if (shots) ctx.info(ctx.err.dim(`${shots} screenshots taken: each page's screenshotUrl is in the --json output (opening it needs your API key)\n`));
     const saved = dir ? `, saved in ${dir}/` : "";
     const robots = job.skippedByRobots ? `, ${job.skippedByRobots} skipped by robots.txt` : "";
     const line = `${job.pagesDone} pages${job.pagesFailed ? `, ${job.pagesFailed} failed` : ""}${robots}${saved} in ${formatDuration(Date.now() - t0)}`;
