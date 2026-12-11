@@ -1,6 +1,6 @@
 {
   "name": "@boxline/cli",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "The Boxline command line: run AI agents on cloud browsers, fetch and screenshot pages, and open shells in sandboxes.",
   "keywords": [
     "boxline",
@@ -44,7 +44,7 @@
     "prepublishOnly": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@boxline/sdk": "^3.3.0",
+    "@boxline/sdk": "^3.4.0",
     "ws": "^8.22.0"
   },
   "devDependencies": {

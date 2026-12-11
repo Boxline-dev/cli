@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 (unreleased)
+## 2.2.0 (2026-12-11)
 
 Needs the Node SDK 3.4 (`@boxline/sdk` `^3.4.0`). Additions only.
 
