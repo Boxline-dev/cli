@@ -44,7 +44,7 @@
     "prepublishOnly": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@boxline/sdk": "^3.5.0",
+    "@boxline/sdk": "^3.6.0",
     "ws": "^8.22.0"
   },
   "devDependencies": {
